@@ -2749,7 +2749,7 @@ function face(v){v=okFace(+v)?+v:0;const f=v%40,h=part(v,'hat'),gl=part(v,'spec'
 
 /* ---------- Réseau : messages chiffrés avec le code de la partie, via deux relais publics ---------- */
 const local=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&new URLSearchParams(location.search).get('b');
-const RELAIS=local?[local]:['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
+const RELAIS=local?[local]:['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://mqtt.eclipseprojects.io/mqtt'];
 let net=null;
 const sha=async s=>new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)));
 let bancIn=null;
