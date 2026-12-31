@@ -2771,7 +2771,7 @@ async function connect(code,sub,onmsg){
 let S=null;const on={},acks={};let ver=0;
 const P=id=>S.players.find(p=>p.id===id),C=id=>S.cats.find(c=>c.id===id);
 const others=w=>S.players.filter(p=>p.id!==w);
-const vote=(c,w)=>{const v=S.votes[c]?.[w];return v&&others(w).every(p=>v.includes(p.id))?v.filter(id=>id!==w&&P(id)):null};
+const vote=(c,w)=>{const v=S.votes[c]?.[w];return v&&S.players.every(p=>v.includes(p.id))?v.filter(P):null};
 const away=p=>!BANC&&!p.free&&p.k!==S.hostk&&(!!p.gone||Date.now()-(on[p.k]||0)>60000);
 const here=()=>S.players.filter(p=>!p.free),active=()=>here().filter(p=>!away(p)),count=c=>here().filter(p=>vote(c,p.id)).length;
 function pool(){const l=S.cats.filter(c=>!c.played);const f=l.filter(c=>active().every(p=>vote(c.id,p.id))&&count(c.id)>=2);return f.length||!S.force?f:l.filter(c=>count(c.id)>=2)}
@@ -2811,7 +2811,7 @@ function act(k,m){
   addcat(){const n=clean(m.n,70);if(!n||S.cats.length>=80||S.cats.some(c=>c.n.toLowerCase()===n.toLowerCase()))return;S.cats.push({id:m.id&&/^\w{6}$/.test(m.id)&&!C(m.id)?m.id:rnd(6),n,by:me.id,played:false})},
   delcat(){const c=C(m.c);if(!c||cur?.cat===m.c||!(boss||c.by===me.id))return;S.cats=S.cats.filter(x=>x!==c);delete S.votes[c.id]},
   replay(){if(boss&&C(m.c)&&cur?.cat!==m.c)C(m.c).played=false},
-  vote(){if(S.phase==='play'&&C(m.c)&&Array.isArray(m.o)){(S.votes[m.c]??={})[me.id]=[...new Set(m.o)].filter(id=>id!==me.id&&P(id))}},
+  vote(){if(S.phase==='play'&&C(m.c)&&Array.isArray(m.o)){(S.votes[m.c]??={})[me.id]=[...new Set(m.o)].filter(P)}},
   mode(){if(boss&&!cur&&MODES[m.v])S.mode=m.v},
   start(){if(boss&&S.players.length>=3&&here().length>=2&&S.cats.length)S.phase='play'},
   draw(){if(S.phase==='play'&&!cur&&S.players.length>=3&&nextUp()===me)drawCat(me.id)},
@@ -2903,12 +2903,12 @@ function podium(){const r=D?[...D.players].sort((a,b)=>b.pts-a.pts):[],t=r.lengt
 const todo=()=>D.phase==='play'?D.cats.filter(c=>!c.played&&!c.mine&&!sent.has(c.id)):[];
 const TICK='<svg class="tick" viewBox="0 0 24 24" role="img" aria-label="Bien placé"><circle cx="12" cy="12" r="11"/><path d="M7 12.5l3.5 3.5L17 9"/></svg>';
 const grid=n=>`class="slots${n>8?' two':n>6?' mid':''}" style="--r:${n>8?Math.ceil(n/2):n};--r2:${Math.ceil(n/2)}"`;
-function board(slots,locked,ids){const card=(id)=>`<button class="pc${sel===id?' sel':''}" data-card="${id}" aria-pressed="${sel===id}">${face(pp(id).f)}<span>${esc(pp(id).n)}</span></button>`,rest=ids.filter(id=>!slots.includes(id)),n=ids.length,cols=n<=5?n:n<=10?5:6;
+function board(slots,locked,ids){const card=(id)=>`<button class="pc${sel===id?' sel':''}${id===D.me?' mine':''}" data-card="${id}" aria-pressed="${sel===id}">${face(pp(id).f)}<span>${esc(pp(id).n)}</span></button>`,rest=ids.filter(id=>!slots.includes(id)),n=ids.length,cols=n<=5?n:n<=10?5:6;
  return{slots:`<ol ${grid(n)}>${slots.map((id,i)=>`<li class="slot${id?' has':''}" data-i="${i}"${!id&&sel?' role="button" tabindex="0"':''}><span class="n">${i+1}</span>${id?locked[i]?`<div class="pc lock">${face(pp(id).f)}<span>${esc(pp(id).n)}</span>${TICK}</div>`:card(id):`<span class="soft">${i===0?'Le plus':i===slots.length-1?'Le moins':''}</span>`}</li>`).join('')}</ol>`,
  rest,hand:(btn)=>`<div class="hand" style="--h:${Math.ceil(n/cols)}">${rest.length?`<div class="deck" style="--c:${cols}">${rest.map(card).join('')}</div>`:btn}</div>`}}
 function ensure(key,mk){if(B?.key!==key){B={key,...mk()};sel=null}return B}
 function vVote(){const l=todo();if(!l.length){U.vote=null;return null}let c=l.find(c=>c.id===U.vote);if(!c){c=l[0];U.vote=c.id}
- const ids=D.players.filter(p=>p.id!==D.me).map(p=>p.id),b=ensure('vote:'+c.id+':'+ids.join(),()=>({slots:ids.map((_,i)=>(c.old||[]).filter(x=>ids.includes(x))[i]||null),locked:ids.map(()=>false),ids})),h=board(b.slots,b.locked,ids);
+ const ids=D.players.map(p=>p.id),b=ensure('vote:'+c.id+':'+ids.join(),()=>({slots:ids.map((_,i)=>(c.old||[]).filter(x=>ids.includes(x))[i]||null),locked:ids.map(()=>false),ids})),h=board(b.slots,b.locked,ids);
  return `<header class="vh"><button class="back" data-a="unvote" aria-label="Revenir au jeu">${ARR}</button><h1>${esc(c.n)}</h1><span class="soft" aria-label="${pl(l.length,'question')} à classer">${l.length} à classer</span></header>${h.slots}${h.hand('<button class="bigb" data-a="sendvote">Valider mon vote</button>')}`}
 function prog(right){const N=D.cats.length,k=D.cats.filter(c=>c.played).length,left=N-k-(D.cur?1:0);return `<div class="prog"><p><b>${D.cur?`Question ${k+1} sur ${N}`:k?`${pl(k,'question')} jouée${k>1?'s':''} sur ${N}`:pl(N,'question')+' à jouer'}</b><span>${right||(left?`${left} restante${left>1?'s':''}`:D.cur?'Dernière question':'Terminé')}</span></p><i role="presentation"><b style="width:${N?(k+(D.cur?.5:0))/N*100:0}%"></b></i></div>`}
 const dots=(ok,n)=>`<span class="dots" role="img" aria-label="${pl(ok,'carte')} juste${ok>1?'s':''} sur ${n}">${Array.from({length:n},(_,i)=>`<i${i<ok?' class="g"':''}></i>`).join('')}</span>`;
@@ -3051,7 +3051,7 @@ document.addEventListener('submit',e=>{e.preventDefault();const i=e.target.query
   ls.set('host',newGame(c,k,id,v,ls.get('cats')||[],pick));enter(c)}});
 if(BANC){const [i,n]=W.name.split('|'),c='BANCTEST';
  W.addEventListener('message',e=>{if(e.source!==parent||!e.data)return;if(e.data.to)bancIn?.(e.data);
-  if(e.data.auto&&D)for(const c of todo()){const o=D.players.filter(p=>p.id!==D.me).map(p=>[Math.random(),p.id]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);sent.add(c.id);U.vote=null;doit({a:'vote',c:c.id,o})}});
+  if(e.data.auto&&D)for(const c of todo()){const o=D.players.map(p=>[Math.random(),p.id]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);sent.add(c.id);U.vote=null;doit({a:'vote',c:c.id,o})}});
  if(i==='0'){const k=rnd(16),id=rnd(6);ls.set('host',newGame(c,k,id,n,[BANK['Soirée'][0],BANK.Survie[1],BANK['Téléphone'][1],BANK.Compliments[0]],enc(0,3)));enter(c)}else{enter(c);if(n)doit({a:'join',n,f:enc(+i,[3,11,1,0][i],[0,1,2,0][i],[0,5,0,1][i])})}}
 else{const c0=norm(location.hash);if(!W.crypto?.subtle)app.innerHTML='<h1>Classe tes potes</h1><p>Ouvre le jeu avec son adresse https pour jouer à plusieurs.</p>';else if(c0)enter(c0);else draw()}
 }
